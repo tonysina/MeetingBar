@@ -253,9 +253,10 @@ public final class CalendarRepository {
 
     private func observeStoreChanges(for providerName: EventStoreProvider) {
         guard observesSystemStoreChanges, providerName == .macOSEventKit else { return }
-        let store = EKEventStore.shared
+        // `shared` is replaced when accounts change, so match the current instance per notification.
         storeChangeCancellable = NotificationCenter.default
-            .publisher(for: .EKEventStoreChanged, object: store)
+            .publisher(for: .EKEventStoreChanged)
+            .filter { ($0.object as? EKEventStore) === EKEventStore.shared }
             .map { _ in () }
             .sink { [weak self] in self?.storeChanged.send() }
     }

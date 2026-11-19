@@ -63,10 +63,14 @@ extension EKEventStore: AuthenticatedEventStore {
     nonisolated(unsafe) static var shared = EKEventStore()
 
     /// Rebuilds `shared` so shared/delegated (e.g. Exchange) calendars are visible.
-    /// Needs full access; call on launch as well as after sign-in.
+    /// `EKEventStore(sources:)` keeps the account list it was built with, so an
+    /// account macOS adds or rebuilds later stays invisible until this runs again.
+    /// Reads the list from a fresh store and only rebuilds when it changed.
+    /// Needs full access; call on launch, after sign-in and before listing calendars.
     static func rebuildSharedWithDelegateSources() {
-        var sources = shared.sources
-        sources.append(contentsOf: shared.delegateSources)
+        let current = EKEventStore()
+        let sources = current.sources + current.delegateSources
+        guard Set(sources.map(\.sourceIdentifier)) != Set(shared.sources.map(\.sourceIdentifier)) else { return }
         shared = EKEventStore(sources: sources)
     }
 
@@ -109,7 +113,8 @@ extension EKEventStore: AuthenticatedEventStore {
         // detached task is safe. A future iteration can promote this into a
         // dedicated actor that owns its own EKEventStore instance.
         return await Task.detached(priority: .userInitiated) {
-            EKEventStore.shared.calendars(for: .event).map { ekCalendar in
+            EKEventStore.rebuildSharedWithDelegateSources()
+            return EKEventStore.shared.calendars(for: .event).map { ekCalendar in
                 MBCalendar(
                     title: ekCalendar.title,
                     id: ekCalendar.calendarIdentifier,

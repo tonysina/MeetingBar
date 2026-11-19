@@ -218,7 +218,8 @@ extension MeetingProvider {
                 .zoom,
                 icon: "zoom_icon",
                 pattern:
-                    #"https:\/\/(?:[a-zA-Z0-9-.]+)?zoom(-x)?\.(?:us|com|com\.cn|de)\/(?:my|[a-z]{1,2}|webinar)\/[-a-zA-Z0-9()@:%_\+.~#?&=\/]*"#,
+                    // support.zoom.* is Zoom's help site (its /hc/ path fits [a-z]{1,2}), never a meeting (#1068)
+                    #"https:\/\/(?!support\.)(?:[a-zA-Z0-9-.]+)?zoom(-x)?\.(?:us|com|com\.cn|de)\/(?:my|[a-z]{1,2}|webinar)\/[-a-zA-Z0-9()@:%_\+.~#?&=\/]*"#,
                 openingModes: [.zoomApp, .zoomWebApp]
             ),
 

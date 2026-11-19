@@ -235,6 +235,22 @@ final class MeetingLinkCandidateTests: XCTestCase {
         XCTAssertEqual(link?.service, .teams)
     }
 
+    func testDetectIgnoresZoomAddOnHelpLinkBeforeJoinLink() {
+        // #1068: the Google Workspace add-on lists a (longer) help link first.
+        let notes = "Zoom for G Suite Add-On Help <https://www.google.com/url?q="
+            + "https://support.zoom.us/hc/en-us/articles/360020187492-Zoom-for-GSuite-add-on-Troubleshooting"
+            + "%23h_01FRGZTWJYRGRDMPQW4N041QF7&sa=D&source=calendar>\n\n"
+            + "Join Zoom Meeting:\nhttps://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2"
+        let link = MeetingLinkDetector.detect(
+            location: nil,
+            eventURL: nil,
+            notes: notes,
+            calendarEmail: nil,
+            currentUserEmail: nil
+        )
+        XCTAssertEqual(link?.url.absoluteString, "https://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2")
+    }
+
     // MARK: - ordering contract & metadata
 
     func testRankingIsTransitiveAcrossSameServiceDuplicates() {
